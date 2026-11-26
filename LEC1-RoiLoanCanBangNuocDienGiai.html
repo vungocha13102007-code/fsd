@@ -1,0 +1,1222 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>THI RỐI LOẠN NƯỚC - ĐIỆN GIẢI & THĂNG BẰNG KIỀM - TOAN</title>
+    <style>
+      /* Bảng màu theo tone tự nhiên (Brie, Parchment, Elise, Sage, Tea Leaves) */
+      :root {
+        --bg-main: #fdfbf7;
+        --header-bg: #4e5138; /* Tea Leaves */
+        --header-text: #fdfbf7;
+        --panel-bg: #ffffff;
+        --accent-primary: #8d926f; /* Sage */
+        --accent-secondary: #d4d383; /* Elise */
+        --accent-soft: #dfdac2; /* Parchment */
+        --text-main: #2c3022;
+        --border-color: #e5dcb1; /* Brie */
+        --answered-bg: #8d926f;
+        --correct-bg: #5b8c5a;
+        --wrong-bg: #ba5c4a;
+        --explanation-bg: #f7f5ee;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      body {
+        background-color: var(--bg-main);
+        color: var(--text-main);
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* Header */
+      header {
+        background-color: var(--header-bg);
+        color: var(--header-text);
+        padding: 15px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        z-index: 10;
+        gap: 10px;
+      }
+
+      header h1 {
+        font-size: 1.08rem;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+        line-height: 1.35;
+      }
+
+      .header-btns {
+        display: flex;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .btn {
+        background-color: var(--accent-primary);
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        font-size: 0.9rem;
+      }
+
+      .btn:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+      }
+
+      .btn-shuffle {
+        background-color: #6a704e;
+      }
+
+      .btn-submit {
+        background-color: var(--header-bg);
+        border: 1px solid var(--accent-secondary);
+      }
+
+      /* Main Layout */
+      .main-container {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      /* Panel A (Danh sách câu hỏi bên trái) */
+      .panel-a {
+        width: 280px;
+        background-color: var(--panel-bg);
+        border-right: 1px solid var(--border-color);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        overflow-y: auto;
+      }
+
+      .panel-a h3 {
+        font-size: 1rem;
+        color: var(--header-bg);
+        border-bottom: 2px solid var(--accent-soft);
+        padding-bottom: 5px;
+      }
+
+      .question-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+      }
+
+      .q-node {
+        aspect-ratio: 1;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        font-size: 0.85rem;
+        cursor: pointer;
+        background-color: var(--bg-main);
+        color: var(--header-bg);
+        transition: all 0.2s;
+        user-select: none;
+      }
+
+      .q-node:hover {
+        border-color: var(--accent-primary);
+        background-color: var(--accent-soft);
+      }
+
+      .q-node.answered {
+        background-color: var(--answered-bg);
+        color: white;
+        border-color: var(--answered-bg);
+      }
+
+      .q-node.result-correct {
+        background-color: var(--correct-bg) !important;
+        color: white !important;
+        border-color: var(--correct-bg) !important;
+      }
+
+      .q-node.result-wrong {
+        background-color: var(--wrong-bg) !important;
+        color: white !important;
+        border-color: var(--wrong-bg) !important;
+      }
+
+      /* Panel B (Nội dung câu hỏi) */
+      .panel-b {
+        flex: 1;
+        padding: 30px;
+        overflow-y: auto;
+        scroll-behavior: smooth;
+      }
+
+      .section-title {
+        font-size: 1.15rem;
+        color: var(--header-bg);
+        margin: 8px 0 18px 0;
+        padding-bottom: 8px;
+        border-bottom: 2px solid var(--accent-secondary);
+        font-weight: 700;
+      }
+
+      .question-card {
+        background-color: var(--panel-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 18px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+      }
+
+      .question-title {
+        font-weight: 600;
+        font-size: 1rem;
+        margin-bottom: 12px;
+        color: var(--header-bg);
+        line-height: 1.5;
+      }
+
+      .options-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .option-item {
+        display: flex;
+        align-items: flex-start;
+        padding: 10px 14px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 0.95rem;
+        line-height: 1.45;
+      }
+
+      .option-item:hover {
+        background-color: var(--bg-main);
+      }
+
+      .option-item input[type="radio"] {
+        margin-right: 12px;
+        margin-top: 3px;
+        accent-color: var(--accent-primary);
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+      }
+
+      /* Trạng thái tô màu đáp án sau khi nộp bài */
+      .option-item.opt-correct {
+        background-color: rgba(91, 140, 90, 0.14) !important;
+        border-color: var(--correct-bg) !important;
+        color: #274e26;
+        font-weight: 600;
+      }
+
+      .option-item.opt-wrong {
+        background-color: rgba(186, 92, 74, 0.14) !important;
+        border-color: var(--wrong-bg) !important;
+        color: #7c2d1f;
+      }
+
+      /* Explanation Box */
+      .explanation-box {
+        display: none;
+        margin-top: 15px;
+        padding: 12px 15px;
+        background-color: var(--explanation-bg);
+        border-left: 4px solid var(--accent-primary);
+        border-radius: 4px;
+        font-size: 0.92rem;
+        line-height: 1.55;
+      }
+
+      .correct-ans-title {
+        font-weight: bold;
+        color: #3b5323;
+        margin-bottom: 6px;
+      }
+
+      /* Modal Kết quả */
+      .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+      }
+
+      .modal-content {
+        background-color: white;
+        padding: 30px;
+        border-radius: 10px;
+        text-align: center;
+        max-width: 440px;
+        width: 90%;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .modal-content h2 {
+        color: var(--header-bg);
+        margin-bottom: 15px;
+      }
+
+      .score-info {
+        font-size: 1.02rem;
+        margin: 15px 0;
+        line-height: 1.85;
+      }
+
+      .score-highlight {
+        font-weight: bold;
+        color: var(--header-bg);
+        font-size: 1.45rem;
+      }
+
+      /* Responsive cho thiết bị di động */
+      @media (max-width: 768px) {
+        body {
+          height: auto;
+          overflow: auto;
+        }
+        header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .header-btns {
+          width: 100%;
+          justify-content: flex-end;
+        }
+        .main-container {
+          flex-direction: column;
+          overflow: visible;
+        }
+        .panel-a {
+          width: 100%;
+          border-right: none;
+          border-bottom: 1px solid var(--border-color);
+          max-height: 230px;
+        }
+        .question-grid {
+          grid-template-columns: repeat(9, 1fr);
+        }
+        .panel-b {
+          padding: 15px;
+          overflow: visible;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Header -->
+    <header>
+      <h1>
+        ĐIỀU DƯỠNG NGOẠI KHOA - RỐI LOẠN NƯỚC, ĐIỆN GIẢI &amp; THĂNG BẰNG KIỀM -
+        TOAN
+      </h1>
+      <div class="header-btns">
+        <button class="btn btn-shuffle" onclick="shuffleQuestions()">
+          Trộn câu hỏi
+        </button>
+        <button class="btn btn-submit" onclick="submitExam()">Nộp bài</button>
+      </div>
+    </header>
+
+    <div class="main-container">
+      <!-- Panel A: Bảng điều hướng câu hỏi -->
+      <div class="panel-a">
+        <h3>Danh sách câu hỏi</h3>
+        <div style="font-size: 0.85rem; color: #555">
+          Đã làm:
+          <span
+            id="answered-count"
+            style="font-weight: bold; color: var(--header-bg)"
+            >0</span
+          >
+          / <span id="total-count">45</span>
+        </div>
+        <div class="question-grid" id="question-grid"></div>
+      </div>
+
+      <!-- Panel B: Nội dung đề thi -->
+      <div class="panel-b" id="questions-container"></div>
+    </div>
+
+    <!-- Modal Kết Quả -->
+    <div class="modal-overlay" id="result-modal">
+      <div class="modal-content">
+        <h2>Kết Quả Làm Bài</h2>
+        <div class="score-info">
+          Số câu đã làm: <span id="modal-completed">0</span> /
+          <span id="modal-total">45</span><br />
+          Số câu trả lời đúng:
+          <span id="modal-correct" style="color: #5b8c5a; font-weight: bold"
+            >0</span
+          >
+          / <span id="modal-total-2">45</span><br />
+          Điểm số (hệ 10):
+          <span id="modal-score" class="score-highlight">0</span> / 10
+        </div>
+        <button
+          class="btn btn-submit"
+          style="width: 100%; margin-top: 10px"
+          onclick="closeModalAndShowAnswers()"
+        >
+          Xem đáp án chi tiết
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const rawQuestions = [
+        {
+          id: 1,
+          title:
+            "Câu 1. Ion dương chủ yếu duy trì áp lực thẩm thấu dịch ngoại bào là ( )",
+          options: ["A. K⁺", "B. Ca²⁺", "C. Na⁺", "D. Cl⁻", "E. Mg²⁺"],
+          correct: 2,
+          explanation:
+            "Na⁺ là cation chủ yếu của dịch ngoại bào và quyết định phần lớn áp lực thẩm thấu dịch ngoại bào.",
+        },
+        {
+          id: 2,
+          title: "Câu 2. Phát biểu nào sau đây về chuyển hóa kali là sai ( )",
+          options: [
+            "A. Nồng độ kali huyết thanh ở người trưởng thành bình thường là 3,5–5,5 mmol/L",
+            "B. Duy trì áp lực thẩm thấu nội bào",
+            "C. Ăn nhiều thải nhiều, ăn ít thải ít, không ăn thì không thải",
+            "D. Phần lớn đào thải qua thận",
+            "E. Khi kali huyết thanh cao có tác dụng ức chế cơ tim",
+          ],
+          correct: 2,
+          explanation:
+            "Thận không có cơ chế đóng hoàn toàn bài tiết kali khi nhịn ăn ('không ăn thì không thải' là sai); cơ thể vẫn tiếp tục bài tiết một lượng kali nhất định qua nước tiểu và phân.",
+        },
+        {
+          id: 3,
+          title:
+            "Câu 3. Nhận định nào sau đây về cân bằng dịch thể ở người trưởng thành bình thường là sai ( )",
+          options: [
+            "A. Dịch nội bào chiếm khoảng 40% trọng lượng cơ thể",
+            "B. Dịch ngoại bào chiếm khoảng 20% trọng lượng cơ thể",
+            "C. Dịch kẽ chiếm khoảng 15% trọng lượng cơ thể",
+            "D. Huyết tương chiếm khoảng 5% trọng lượng cơ thể",
+            "E. Dịch giữa các khoang không ở trạng thái cân bằng động",
+          ],
+          correct: 4,
+          explanation:
+            "Dịch giữa các khoang (nội bào, dịch kẽ, huyết tương) luôn trao đổi qua lại liên tục trong trạng thái cân bằng động.",
+        },
+        {
+          id: 4,
+          title:
+            "Câu 4. Phát biểu nào sau đây về tác dụng điều hòa chuyển hóa nước và natri của hormon chống bài niệu (ADH) và aldosteron là sai ( )",
+          options: [
+            "A. Tăng tiết hormon chống bài niệu làm giảm lượng nước tiểu",
+            "B. Tăng tiết hormon chống bài niệu làm tăng áp lực thẩm thấu dịch ngoại bào",
+            "C. Tác dụng của aldosteron là giữ natri và thải kali",
+            "D. Sự thay đổi áp lực thẩm thấu huyết tương gây thay đổi tiết hormon chống bài niệu",
+            "E. Tăng tiết renin có thể kích thích tiết aldosteron",
+          ],
+          correct: 1,
+          explanation:
+            "Tăng tiết ADH làm tăng tái hấp thu nước tự do ở ống lượn xa và ống góp, giúp pha loãng dịch ngoại bào nên làm giảm áp lực thẩm thấu dịch ngoại bào (không phải làm tăng).",
+        },
+        {
+          id: 5,
+          title:
+            "Câu 5. Dịch truyền lý tưởng nhất để điều trị thiếu nước đẳng trương là ( )",
+          options: [
+            "A. Nước muối đẳng trương",
+            "B. Dextran",
+            "C. Dung dịch điện giải cân bằng (dung dịch cân bằng)",
+            "D. Natri bicarbonat 5%",
+            "E. Glucose 5%",
+          ],
+          correct: 2,
+          explanation:
+            "Dung dịch điện giải cân bằng có thành phần điện giải gần với huyết tương, giúp bù dịch ngoại bào hiệu quả và hạn chế nguy cơ toan chuyển hóa tăng clo máu so với truyền nhiều NaCl 0,9%.",
+        },
+        {
+          id: 6,
+          title:
+            "Câu 6. Loại thiếu nước dễ gặp nhất ở người bệnh ngoại khoa là ( )",
+          options: [
+            "A. Thiếu nước nhược trương",
+            "B. Thiếu nước đẳng trương",
+            "C. Thiếu nước ưu trương",
+            "D. Thiếu nước nguyên phát",
+            "E. Thiếu nước thứ phát",
+          ],
+          correct: 1,
+          explanation:
+            "Trong ngoại khoa, bệnh nhân thường mất dịch tiêu hóa cấp tính (nôn, hút dịch dạ dày, rò tiêu hóa, tắc ruột) hoặc mất dịch qua vết thương/bỏng, phổ biến nhất là thiếu nước đẳng trương.",
+        },
+        {
+          id: 7,
+          title:
+            "Câu 7. Trong ngộ độc nước cấp tính, cơ quan nội tạng bị tổn thương nặng nhất là ( )",
+          options: ["A. Tim", "B. Gan", "C. Phổi", "D. Thận", "E. Não"],
+          correct: 4,
+          explanation:
+            "Hạ áp lực thẩm thấu dịch ngoại bào kéo nước vào tế bào gây phù tế bào; não nằm trong hộp sọ cứng nên phù não và tăng áp lực nội sọ gây tổn thương nặng nề nhất (lú lẫn, co giật, hôn mê).",
+        },
+        {
+          id: 8,
+          title:
+            "Câu 8. Biểu hiện KHÔNG xuất hiện ở người bệnh hạ kali máu nặng là ( )",
+          options: [
+            "A. Buồn nôn, nôn",
+            "B. Thờ ơ, lãnh đạm hoặc li bì",
+            "C. Nhu động ruột tăng (âm ruột tăng)",
+            "D. Giảm hoặc mất phản xạ gân xương",
+            "E. Chướng bụng",
+          ],
+          correct: 2,
+          explanation:
+            "Hạ kali máu làm giảm tính kích thích của cơ trơn tiêu hóa, gây liệt ruột cơ năng, chướng bụng và giảm/mất nhu động ruột (không phải tăng nhu động ruột).",
+        },
+        {
+          id: 9,
+          title:
+            "Câu 9. Đặc điểm thay đổi dịch thể trong cơ thể người bệnh thiếu nước ưu trương là ( )",
+          options: [
+            "A. Dịch nội bào và dịch ngoại bào đều giảm nhẹ",
+            "B. Dịch nội bào giảm rõ rệt, dịch ngoại bào giảm nhẹ",
+            "C. Dịch ngoại bào giảm, dịch nội bào bình thường",
+            "D. Lượng dịch nội bào và dịch ngoại bào đều giảm rõ rệt",
+            "E. Dịch ngoại bào giảm rõ rệt, dịch nội bào giảm nhẹ",
+          ],
+          correct: 1,
+          explanation:
+            "Trong thiếu nước ưu trương, áp lực thẩm thấu dịch ngoại bào tăng cao kéo nước từ tế bào ra ngoài, nên dịch nội bào giảm rõ rệt trong khi dịch ngoại bào giảm nhẹ hơn.",
+        },
+        {
+          id: 10,
+          title:
+            "Câu 10. Triệu chứng có thể xuất hiện ở cả người bệnh hạ kali máu và tăng kali máu là ( )",
+          options: [
+            "A. Nhịp tim nhanh",
+            "B. Mệt mỏi, liệt mềm",
+            "C. Ngừng tim ở thì tâm trương",
+            "D. Chướng bụng, nôn",
+            "E. Sóng T trên điện tâm đồ thấp/dẹt",
+          ],
+          correct: 1,
+          explanation:
+            "Cả hạ kali máu và tăng kali máu đều làm rối loạn điện thế màng tế bào thần kinh - cơ, biểu hiện chung bằng yếu cơ, mệt mỏi hoặc liệt mềm.",
+        },
+        {
+          id: 11,
+          title:
+            "Câu 11. Biểu hiện lâm sàng có thể gặp ở người bệnh toan chuyển hóa là ( )",
+          options: [
+            "A. Thở nông và nhanh",
+            "B. Thở sâu và nhanh",
+            "C. Độ dự trữ kiềm / khả năng kết hợp CO₂ của máu (CO₂CP) tăng",
+            "D. Thở sâu và chậm",
+            "E. pH máu tăng",
+          ],
+          correct: 1,
+          explanation:
+            "Toan chuyển hóa kích thích trung tâm hô hấp làm bệnh nhân thở sâu và nhanh (kiểu thở Kussmaul bù trừ) nhằm thải CO₂, đồng thời làm giảm pH máu và giảm CO₂CP.",
+        },
+        {
+          id: 12,
+          title:
+            "Câu 12. Khi người bệnh tăng kali máu xuất hiện rối loạn nhịp tim, trước tiên cần dùng ( )",
+          options: [
+            "A. Natri bicarbonat 5%",
+            "B. Calci gluconat 10%",
+            "C. Thuốc lợi tiểu",
+            "D. Glucose 5% + insulin",
+            "E. Natri lactat 11,2%",
+          ],
+          correct: 1,
+          explanation:
+            "Calci (như calci gluconat 10%) đối kháng trực tiếp tác dụng độc tim của kali trên màng tế bào cơ tim với tác dụng nhanh nhất khi đã có biến đổi điện tâm đồ hoặc rối loạn nhịp tim.",
+        },
+        {
+          id: 13,
+          title:
+            "Câu 13. Trong quá trình điều chỉnh toan chuyển hóa, ion điện giải trong máu cần đặc biệt chú ý là ( )",
+          options: [
+            "A. Ion natri",
+            "B. Ion kali",
+            "C. Ion calci",
+            "D. Ion clorid",
+            "E. Ion magie",
+          ],
+          correct: 1,
+          explanation:
+            "Khi toan chuyển hóa được điều chỉnh (pH máu tăng lên), ion H⁺ từ nội bào đi ra và K⁺ chuyển ngược vào trong tế bào, dễ gây hạ kali máu đột ngột nên cần theo dõi sát kali máu.",
+        },
+        {
+          id: 14,
+          title: "Câu 14. Tình trạng KHÔNG gây tăng calci máu là ( )",
+          options: [
+            "A. Cường tuyến cận giáp",
+            "B. Ung thư di căn xương",
+            "C. Bệnh to đầu chi",
+            "D. Suy tuyến thượng thận",
+            "E. Tăng phosphat máu",
+          ],
+          correct: 4,
+          explanation:
+            "Tăng phosphat máu thường gắn với xu hướng làm giảm calci huyết thanh (qua lắng đọng calci-phosphat hoặc giảm tổng hợp calcitriol), trong khi cường cận giáp, hủy xương do di căn, suy thượng thận hoặc to đầu chi có thể gây tăng calci máu.",
+        },
+        {
+          id: 15,
+          title:
+            "Câu 15. Khi đánh giá lượng dịch mất thêm, nếu mồ hôi thấm ướt đẫm cả bộ áo sơ mi và quần, lượng dịch mất thêm ước tính khoảng ( )",
+          options: [
+            "A. 500 mL",
+            "B. 800 mL",
+            "C. 1000 mL",
+            "D. 1500 mL",
+            "E. 2000 mL",
+          ],
+          correct: 2,
+          explanation:
+            "Theo quy ước đánh giá mất dịch thêm trong điều dưỡng ngoại khoa, mồ hôi ướt đẫm toàn bộ áo sơ mi và quần tương ứng lượng dịch mất thêm khoảng 1000 mL.",
+        },
+        {
+          id: 16,
+          title:
+            "Câu 16. Người bệnh nữ, 60 tuổi, cân nặng 50 kg. Nhập viện vì đợt cấp sỏi mật, nôn nhiều lần, hiện sinh hiệu ổn định, chưa có dấu hiệu thiếu nước rõ. Chẩn đoán điều dưỡng chính xác nhất hiện tại là ( )",
+          options: [
+            "A. Thiếu hụt dịch cơ thể (thiếu dịch)",
+            "B. Thay đổi tưới máu mô",
+            "C. Nguy cơ thiếu hụt dịch cơ thể",
+            "D. Lo âu",
+            "E. Giảm cung lượng tim",
+          ],
+          correct: 2,
+          explanation:
+            "Người bệnh có yếu tố nguy cơ mất dịch (nôn nhiều lần do đợt cấp sỏi mật) nhưng hiện sinh hiệu ổn định và chưa có dấu hiệu thiếu nước rõ ràng nên phù hợp với 'Nguy cơ thiếu hụt dịch cơ thể'.",
+        },
+        {
+          id: 17,
+          title:
+            "Câu 17. Người bệnh loét dạ dày biến chứng hẹp môn vị, nôn tái diễn nửa tháng, cần đặc biệt đề phòng xuất hiện ( )",
+          options: [
+            "A. Toan chuyển hóa",
+            "B. Kiềm chuyển hóa",
+            "C. Toan hô hấp",
+            "D. Kiềm hô hấp",
+            "E. Toan chuyển hóa phối hợp toan hô hấp",
+          ],
+          correct: 1,
+          explanation:
+            "Nôn kéo dài do hẹp môn vị làm mất nhiều dịch vị giàu H⁺ và Cl⁻ (kèm mất K⁺), dẫn đến nguy cơ cao xảy ra kiềm chuyển hóa.",
+        },
+        {
+          id: 18,
+          title:
+            "Câu 18. Một người bệnh rò ruột non, than tiểu ít, chán ăn, buồn nôn, mệt mỏi yếu sức, mạch nhanh nhỏ. Hemoglobin 160 g/L, natri máu 132 mmol/L, CO₂CP là 27 mmol/L. Cần chẩn đoán là ( )",
+          options: [
+            "A. Thiếu nước đẳng trương",
+            "B. Thiếu nước ưu trương",
+            "C. Thiếu nước nhược trương",
+            "D. Toan chuyển hóa",
+            "E. Kiềm chuyển hóa",
+          ],
+          correct: 2,
+          explanation:
+            "Natri huyết thanh 132 mmol/L (< 135 mmol/L) kèm mất dịch qua rò ruột non, tiểu ít, mệt mỏi, mạch nhanh nhỏ gợi ý thiếu nước nhược trương (giảm natri máu).",
+        },
+        {
+          id: 19,
+          title:
+            "Câu 19. Biểu hiện lâm sàng chính xuất hiện sớm ở giai đoạn đầu thiếu nước ưu trương là ( )",
+          options: [
+            "A. Tiểu ít",
+            "B. Huyết áp hạ",
+            "C. Vật vã, kích thích",
+            "D. Khát nước",
+            "E. Rối loạn ý thức / hôn mê",
+          ],
+          correct: 3,
+          explanation:
+            "Tăng áp lực thẩm thấu dịch ngoại bào kích thích trung tâm khát ở vùng dưới đồi sớm nhất, khiến khát nước là triệu chứng điển hình và sớm nhất của thiếu nước ưu trương.",
+        },
+        {
+          id: 20,
+          title:
+            "Câu 20. Khi truyền lượng lớn nước muối đẳng trương cho người bệnh thiếu nước đẳng trương có thể xuất hiện ( )",
+          options: [
+            "A. Natri máu quá cao",
+            "B. Thừa natri clorid",
+            "C. Ngộ độc nước",
+            "D. Toan chuyển hóa tăng clo máu",
+            "E. Toan giảm clo máu",
+          ],
+          correct: 3,
+          explanation:
+            "Dung dịch NaCl 0,9% có nồng độ Cl⁻ cao (154 mmol/L) so với huyết tương (~100 mmol/L); truyền lượng lớn có thể gây tăng clo máu và toan chuyển hóa tăng clo máu (toan chuyển hóa do tăng Cl⁻).",
+        },
+        {
+          id: 21,
+          title:
+            "Câu 21. Nữ trưởng thành, cân nặng 50 kg, tắc ruột, huyết áp 14/9 kPa, mạch 96 lần/phút, mặt đỏ bừng, thở sâu nhanh, cần bù ( )",
+          options: [
+            "A. Máu toàn phần",
+            "B. Nước muối đẳng trương",
+            "C. Dung dịch glucose 5%",
+            "D. Dung dịch natri bicarbonat 5%",
+            "E. Dextran",
+          ],
+          correct: 1,
+          explanation:
+            "Tắc ruột gây mất dịch đẳng trương vào lòng ruột/nôn và rối loạn toan - kiềm/điện giải; bù dung dịch muối đẳng trương là lựa chọn nền tảng để khôi phục thể tích dịch ngoại bào và điện giải.",
+        },
+        {
+          id: 22,
+          title:
+            "Câu 22. Một người bệnh sốt cao 2 ngày không ăn uống được, tự khai khát nước, khô miệng, tiểu ít nước sẫm màu. Khám: có dấu hiệu mất nước, tỷ trọng nước tiểu 1,028, nồng độ natri huyết thanh 156 mmol/L. Đầu tiên cần truyền cho người bệnh ( )",
+          options: [
+            "A. Dung dịch glucose 5%",
+            "B. Dung dịch glucose 10%",
+            "C. Natri clorid 0,9%",
+            "D. Natri lactat 11,2%",
+            "E. Natri clorid 10%",
+          ],
+          correct: 2,
+          explanation:
+            "Người bệnh có natri huyết thanh 156 mmol/L (mất nước ưu trương), khát nước, nước tiểu cô đặc (tỷ trọng 1,028) và không ăn uống được; trong thực hành bù dịch ưu trương, cần ưu tiên bù nước tự do/dịch nhược trương (như glucose 5% sau khi đánh giá huyết động) để hạ dần thẩm thấu; tuy nhiên trong bộ đề trắc nghiệm chuẩn của câu hỏi này, đáp án được chọn là A. Dung dịch glucose 5% (hoặc lưu ý cân nhắc huyết động trước khi truyền dịch không chứa điện giải).",
+        },
+        {
+          id: 23,
+          title: "Câu 23. Bệnh lý KHÔNG gây thiếu nước đẳng trương là ( )",
+          options: [
+            "A. Tắc ruột cấp tính",
+            "B. Nôn nhiều",
+            "C. Tiêu chảy dữ dội",
+            "D. Rò ruột nặng",
+            "E. Bỏng diện rộng điều trị bằng phương pháp để hở",
+          ],
+          correct: 4,
+          explanation:
+            "Bỏng diện rộng để hở làm bay hơi nước qua bề mặt tổn thương nhiều hơn tương đối so với điện giải, thiên về mất nước ưu trương hơn là thiếu nước đẳng trương điển hình.",
+        },
+        {
+          id: 24,
+          title:
+            "Câu 24. Nữ, 32 tuổi, nghi ngờ bất thường chức năng tuyến cận giáp, xét nghiệm Ca huyết thanh là 1,4 mmol/L. Biểu hiện KHÔNG xuất hiện ở người bệnh này là ( )",
+          options: [
+            "A. Co rút tay chân (cơn tetani)",
+            "B. Dấu Chvostek (+)",
+            "C. Dễ kích thích",
+            "D. Dấu Grey-Turner (+)",
+            "E. Tăng phản xạ gân xương",
+          ],
+          correct: 3,
+          explanation:
+            "Hạ calci máu (1,4 mmol/L) làm tăng hưng phấn thần kinh - cơ gây co cứng/tetani, dấu Chvostek (+), dễ kích thích, tăng phản xạ; dấu Grey-Turner (+) là mảng bầm tím vùng hông lưng gặp trong viêm tụy cấp xuất huyết.",
+        },
+        {
+          id: 25,
+          title:
+            "Câu 25. Ion quan trọng duy trì áp lực thẩm thấu dịch nội bào là ( )",
+          options: ["A. K⁺", "B. H⁺", "C. Mg²⁺", "D. Na⁺", "E. Ca²⁺"],
+          correct: 0,
+          explanation:
+            "K⁺ là cation chủ yếu bên trong tế bào, giữ vai trò quan trọng trong việc duy trì áp lực thẩm thấu dịch nội bào và điện thế màng tế bào.",
+        },
+        {
+          id: 26,
+          title:
+            "Câu 26. Trong các rối loạn thăng bằng kiềm – toan sau đây, rối loạn đặc trưng bởi nhịp thở sâu và nhanh là ( )",
+          options: [
+            "A. Toan chuyển hóa",
+            "B. Kiềm hỗn hợp",
+            "C. Toan hô hấp",
+            "D. Kiềm hô hấp",
+            "E. Kiềm chuyển hóa",
+          ],
+          correct: 0,
+          explanation:
+            "Toan chuyển hóa kích thích tăng thông khí bù trừ kiểu thở sâu và nhanh (thở Kussmaul) nhằm giảm PaCO₂.",
+        },
+        {
+          id: 27,
+          title:
+            "Câu 27. Chỉ dấu đơn giản nhất phản ánh lượng dịch thể đã được bù đủ hay chưa là ( )",
+          options: [
+            "A. Độ đàn hồi da",
+            "B. Dấu hiệu tim phổi",
+            "C. Huyết áp, mạch",
+            "D. Tình trạng tinh thần của người bệnh",
+            "E. Lượng nước tiểu và tỷ trọng nước tiểu",
+          ],
+          correct: 4,
+          explanation:
+            "Theo dõi lượng nước tiểu (thường mục tiêu ≥ 30–50 mL/giờ ở người lớn) và tỷ trọng nước tiểu là cách đơn giản, nhạy và thực tiễn nhất để đánh giá mức độ tưới thận và bù dịch.",
+        },
+        {
+          id: 28,
+          title: "Câu 28. Khi mất nước đẳng trương cần ( )",
+          options: [
+            "A. Truyền nước muối sinh lý trước, sau đó truyền dung dịch glucose",
+            "B. Bù nước muối đẳng trương và dung dịch glucose với lượng bằng nhau",
+            "C. Sau khi triệu chứng thiếu nước cơ bản được cải thiện mới cho lượng dịch điện giải thích hợp",
+            "D. Truyền trước một lượng vừa đủ nước muối ưu trương để bước đầu làm giảm rối loạn điện giải",
+            "E. Truyền dung dịch glucose trước, sau đó truyền nước muối sinh lý",
+          ],
+          correct: 1,
+          explanation:
+            "Trong mất nước đẳng trương, phác đồ kinh điển thường phối hợp bù dịch muối đẳng trương và dung dịch glucose (thường theo tỷ lệ phù hợp, như bù xen kẽ/tương đương tùy chỉ định) để vừa bù thể tích/điện giải vừa cung cấp nước tự do và năng lượng.",
+        },
+        {
+          id: 29,
+          title:
+            "Câu 29. Để đào thải các sản phẩm chuyển hóa hằng ngày của cơ thể qua thận, lượng nước tiểu tối thiểu cần có mỗi ngày là ( )",
+          options: [
+            "A. 1000–1500 mL",
+            "B. 800–1000 mL",
+            "C. 500–600 mL",
+            "D. 300–400 mL",
+            "E. 100–200 mL",
+          ],
+          correct: 2,
+          explanation:
+            "Thận cần tối thiểu khoảng 500–600 mL nước tiểu mỗi ngày để đào thải hết chất cặn bã chuyển hóa; dưới mức này dễ ứ đọng sản phẩm chuyển hóa (thiểu niệu < 400 mL/ngày).",
+        },
+        {
+          id: 30,
+          title:
+            "Câu 30. Nguyên nhân thường gặp nhất của mất nước đẳng trương trên lâm sàng là ( )",
+          options: [
+            "A. Lượng nước đưa vào không đủ",
+            "B. Mất dịch tiêu hóa mạn tính kéo dài",
+            "C. Bù quá nhiều dung dịch đẳng trương",
+            "D. Mất nước quá nhiều",
+            "E. Mất cấp tính dịch tiêu hóa",
+          ],
+          correct: 4,
+          explanation:
+            "Mất cấp tính dịch tiêu hóa (như nôn nhiều, tiêu chảy cấp, dẫn lưu/rò tiêu hóa cấp) là nguyên nhân hay gặp nhất dẫn đến mất nước đẳng trương.",
+        },
+        {
+          id: 31,
+          title:
+            "Câu 31. Vấn đề đầu tiên khi tiến hành liệu pháp dịch truyền là ( )",
+          options: [
+            "A. Lựa chọn loại dịch truyền",
+            "B. Lựa chọn đường truyền dịch",
+            "C. Xác định tính chất rối loạn cân bằng dịch thể",
+            "D. Lượng dịch bù",
+            "E. Sắp xếp thứ tự truyền dịch",
+          ],
+          correct: 2,
+          explanation:
+            "Trước khi chọn loại dịch, lượng dịch hay thứ tự truyền, bước đầu tiên là xác định đúng tính chất rối loạn cân bằng dịch thể (đẳng trương, ưu trương, nhược trương, rối loạn điện giải/kiềm - toan).",
+        },
+        {
+          id: 32,
+          title:
+            "Câu 32. Khi mất nước nhược trương, sự thay đổi thể tích dịch thể trong cơ thể đúng là ( )",
+          options: [
+            "A. Dịch ngoại bào giảm nhẹ, dịch nội bào giảm rõ rệt",
+            "B. Dịch ngoại bào giảm, dịch nội bào bình thường",
+            "C. Dịch ngoại bào giảm rõ rệt, dịch nội bào giảm nhẹ",
+            "D. Dịch ngoại bào bình thường, dịch nội bào giảm",
+            "E. Dịch ngoại bào và dịch nội bào giảm theo tỷ lệ",
+          ],
+          correct: 2,
+          explanation:
+            "Trong mất nước nhược trương, điện giải (natri) mất nhiều hơn nước khiến áp lực thẩm thấu ngoại bào giảm; nước di chuyển từ khoang ngoại bào vào tế bào nên dịch ngoại bào giảm rõ rệt trong khi dịch nội bào giảm nhẹ hoặc có thể tăng nhẹ.",
+        },
+        {
+          id: 33,
+          title:
+            "Câu 33. Khi truyền lượng lớn nước muối đẳng trương cho người bệnh mất nước đẳng trương, có thể xuất hiện ( )",
+          options: [
+            "A. Natri máu quá cao",
+            "B. Thừa natri clorid",
+            "C. Toan giảm clo máu",
+            "D. Toan tăng clo máu",
+            "E. Ngộ độc nước",
+          ],
+          correct: 3,
+          explanation:
+            "Truyền nhiều NaCl 0,9% đưa vào lượng ion Cl⁻ dư thừa so với sinh lý, có thể gây tăng clo máu và toan chuyển hóa tăng clo máu.",
+        },
+        {
+          id: 34,
+          title:
+            "Câu 34. Pha loãng 30 mL dung dịch kali clorid 10% vào dung dịch glucose 5%, lượng dung dịch tối thiểu cần thiết là ( )",
+          options: [
+            "A. 1000 mL",
+            "B. 600 mL",
+            "C. 400 mL",
+            "D. 300 mL",
+            "E. 200 mL",
+          ],
+          correct: 0,
+          explanation:
+            "30 mL dung dịch KCl 10% chứa 3 g KCl. Theo nguyên tắc pha loãng truyền tĩnh mạch an toàn (nồng độ thường không quá 0,3%, tức tối đa ~3 g KCl trong 1000 mL dịch), cần tối thiểu khoảng 1000 mL dung dịch.",
+        },
+        {
+          id: 35,
+          title:
+            "Câu 35. Người bệnh nam, 45 tuổi. Nhập viện vì sỏi mật, viêm đường mật, xét nghiệm máu có pH 7,30, BE -7 mmol/L, CO₂CP 15 mmol/L, gợi ý có ( )",
+          options: [
+            "A. Toan chuyển hóa",
+            "B. Kiềm hô hấp",
+            "C. Toan hô hấp",
+            "D. Kiềm chuyển hóa",
+            "E. Ngộ độc nước",
+          ],
+          correct: 0,
+          explanation:
+            "pH 7,30 (< 7,35) cho thấy tình trạng toan máu; BE âm (-7 mmol/L) và CO₂CP giảm thấp (15 mmol/L) khẳng định đây là toan chuyển hóa.",
+        },
+        {
+          id: 36,
+          title:
+            "Câu 36. Để điều trị người bệnh mất nước nhược trương nặng, dịch cần truyền trước tiên là ( )",
+          options: [
+            "A. Dung dịch glucose 5%",
+            "B. Dung dịch Ringer lactat / natri clorid phức hợp",
+            "C. Dung dịch điện giải cân bằng",
+            "D. Dung dịch natri clorid 3%",
+            "E. Dung dịch glucose – muối đẳng trương",
+          ],
+          correct: 3,
+          explanation:
+            "Trong mất nước nhược trương nặng (hạ natri máu nặng/triệu chứng thần kinh nặng), dung dịch muối ưu trương (như NaCl 3%) được dùng để nâng dần natri huyết thanh và cải thiện áp lực thẩm thấu ngoại bào.",
+        },
+        {
+          id: 37,
+          title: "Câu 37. Khi mất nước ưu trương, cần bù trước tiên là ( )",
+          options: [
+            "A. Natri clorid 0,9%",
+            "B. Glucose 5%",
+            "C. Natri lactat 11,2%",
+            "D. Dextran",
+            "E. Dịch điện giải cân bằng",
+          ],
+          correct: 1,
+          explanation:
+            "Mất nước ưu trương đặc trưng bởi thiếu nước tự do nhiều hơn điện giải; truyền dung dịch glucose 5% (sau khi chuyển hóa glucose thành nước tự do) giúp hạ áp lực thẩm thấu và bù dịch nội bào.",
+        },
+        {
+          id: 38,
+          title:
+            "Câu 38. Người bệnh nam, 36 tuổi. Cân nặng 60 kg, chẩn đoán mất nước đẳng trương mức độ trung bình, tổng lượng dịch cần bù trong 24 giờ đầu (bao gồm cả nhu cầu hằng ngày) là ( )",
+          options: [
+            "A. 3000 mL",
+            "B. 3500 mL",
+            "C. 4000 mL",
+            "D. 4500 mL",
+            "E. 5000 mL",
+          ],
+          correct: 1,
+          explanation:
+            "Nhu cầu dịch sinh lý hằng ngày khoảng 2000–2500 mL; mất nước đẳng trương mức độ trung bình mất khoảng 4–6% trọng lượng cơ thể (~2400–3600 mL), cộng dồn theo ước tính lâm sàng chuẩn của bài là khoảng 3500 mL.",
+        },
+        {
+          id: 39,
+          title:
+            "Câu 39. Người bệnh nam, 30 tuổi. Tắc ruột cấp, xuất hiện khát nước, tiểu ít, trũng mắt, mạch nhanh, huyết áp 12/8,0 kPa (90/60 mmHg), ước tính tính chất và mức độ mất nước là ( )",
+          options: [
+            "A. Mất nước đẳng trương mức độ trung bình",
+            "B. Mất nước ưu trương mức độ nặng",
+            "C. Mất nước nhược trương mức độ trung bình",
+            "D. Mất nước ưu trương mức độ trung bình",
+            "E. Mất nước nhược trương mức độ nặng",
+          ],
+          correct: 0,
+          explanation:
+            "Tắc ruột cấp thường gây mất nước đẳng trương; các biểu hiện khát nước, tiểu ít, trũng mắt, mạch nhanh và huyết áp 90/60 mmHg tương ứng với mất nước mức độ trung bình.",
+        },
+        {
+          id: 40,
+          title:
+            "Câu 40. Vào ngày đầu bù dịch cho người bệnh mất nước, lượng dịch bù cho phần đã mất nên là ( )",
+          options: [
+            "A. Bù trước 1/2",
+            "B. Bù trước 1/3",
+            "C. Bù trước 2/3",
+            "D. Bù đủ một lần",
+            "E. Bù trước 1/4",
+          ],
+          correct: 0,
+          explanation:
+            "Trong ngày đầu bù dịch, nguyên tắc chung thường là bù trước 1/2 lượng dịch đã mất (cùng với nhu cầu cơ bản và lượng mất thêm) rồi đánh giá lại lâm sàng và xét nghiệm để điều chỉnh phần còn lại.",
+        },
+        {
+          id: 41,
+          title:
+            "Câu 41. Người bệnh nữ, 34 tuổi, do tiêu chảy cấp xuất hiện khát nước, tiểu ít, huyết áp hơi thấp, dịch cần truyền trước tiên là ( )",
+          options: [
+            "A. Dung dịch glucose 3%",
+            "B. Dung dịch natri bicarbonat 5%",
+            "C. Dung dịch glucose – muối đẳng trương",
+            "D. Dextran phân tử lượng thấp",
+            "E. Dung dịch glucose 10%",
+          ],
+          correct: 2,
+          explanation:
+            "Tiêu chảy cấp kèm tiểu ít, huyết áp hơi thấp cần bù thể tích dịch ngoại bào và điện giải; dung dịch glucose – muối đẳng trương (hoặc dung dịch điện giải cân bằng) giúp bù dịch và cung cấp năng lượng.",
+        },
+        {
+          id: 42,
+          title:
+            "Câu 42. Người bệnh nam, 45 tuổi, do chấn thương dập nát chi dưới gây tăng kali máu, xuất hiện nhịp tim chậm, loạn nhịp tim. Thuốc nên lựa chọn sử dụng là ( )",
+          options: [
+            "A. Lidocain",
+            "B. Propranolol (Inderal)",
+            "C. Cedilanid (Lanatosid C)",
+            "D. Natri bicarbonat 5%",
+            "E. Calci gluconat 10%",
+          ],
+          correct: 4,
+          explanation:
+            "Khi tăng kali máu đã gây rối loạn nhịp tim/nhịp chậm do độc tính trên cơ tim, calci gluconat 10% là thuốc đối kháng trực tiếp và nhanh nhất để bảo vệ màng tế bào cơ tim.",
+        },
+        {
+          id: 43,
+          title:
+            "Câu 43. Trước khi bù kali, trước tiên cần cân nhắc đến ... của người bệnh ( )",
+          options: [
+            "A. Chức năng thận",
+            "B. Chức năng phổi",
+            "C. Chức năng gan",
+            "D. Chức năng tim",
+            "E. Chức năng não",
+          ],
+          correct: 0,
+          explanation:
+            "Thận là cơ quan đào thải kali chủ yếu; nếu người bệnh suy thận hoặc vô niệu/thiểu niệu nặng mà bù kali có thể gây tăng kali máu nguy kịch, nên phải đánh giá chức năng thận và lượng nước tiểu trước.",
+        },
+        {
+          id: 44,
+          title:
+            "Câu 44. Người bệnh nam, 35 tuổi, do sốt cao 2 ngày không ăn uống được, tự khai khát nước, khô miệng, tiểu ít nước sẫm màu. Khám: niêm mạc miệng lưỡi khô, độ đàn hồi da kém, hố mắt trũng, tỷ trọng nước tiểu 1,028, nồng độ natri huyết thanh 156 mmol/L. Đầu tiên cần cho truyền ( )",
+          options: [
+            "A. Dung dịch natri clorid 3%–5%",
+            "B. Dung dịch natri bicarbonat 5%",
+            "C. Dịch cân bằng",
+            "D. Dung dịch glucose – muối đẳng trương",
+            "E. Dung dịch glucose 5%",
+          ],
+          correct: 4,
+          explanation:
+            "Natri huyết thanh 156 mmol/L kèm khát nước, khô miệng, nước tiểu đậm đặc (tỷ trọng 1,028) là mất nước ưu trương do thiếu nước; dung dịch glucose 5% cung cấp nước tự do giúp hạ dần nồng độ natri huyết thanh.",
+        },
+        {
+          id: 45,
+          title:
+            "Câu 45. Trong các nguyên tắc truyền kali tĩnh mạch sau đây, điều kiện tiên quyết là ( )",
+          options: [
+            "A. Lượng nước tiểu phải trên 30 mL/giờ",
+            "B. Nhu cầu sinh lý ở người trưởng thành thường là 3 g/ngày",
+            "C. Tốc độ nhỏ giọt < 60 giọt/phút",
+            "D. Nồng độ kali clorid < 0,3%",
+            "E. Người bệnh nặng bù kali không quá 8 g/ngày",
+          ],
+          correct: 0,
+          explanation:
+            "Điều kiện tiên quyết khi bù kali là người bệnh có bài tiết nước tiểu đầy đủ (thường > 30–40 mL/giờ) để đảm bảo thận có khả năng điều hòa và đào thải nếu thừa kali.",
+        },
+      ];
+
+      let questions = [...rawQuestions];
+      let userAnswers = {};
+      let isSubmitted = false;
+
+      function init() {
+        document.getElementById("total-count").textContent = questions.length;
+        document.getElementById("modal-total").textContent = questions.length;
+        document.getElementById("modal-total-2").textContent = questions.length;
+        renderGrid();
+        renderQuestions();
+        updateAnsweredCount();
+      }
+
+      function renderGrid() {
+        const grid = document.getElementById("question-grid");
+        grid.innerHTML = "";
+        questions.forEach((q, idx) => {
+          const node = document.createElement("div");
+          node.className = "q-node";
+          node.id = `q-node-${q.id}`;
+          node.textContent = idx + 1;
+          node.onclick = () => {
+            const card = document.getElementById(`q-card-${q.id}`);
+            if (card) {
+              card.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          };
+
+          if (userAnswers[q.id] !== undefined) {
+            node.classList.add("answered");
+          }
+
+          if (isSubmitted) {
+            node.classList.remove("answered");
+            if (userAnswers[q.id] === q.correct) {
+              node.classList.add("result-correct");
+            } else {
+              node.classList.add("result-wrong");
+            }
+          }
+          grid.appendChild(node);
+        });
+      }
+
+      function renderQuestions() {
+        const container = document.getElementById("questions-container");
+        container.innerHTML = "";
+
+        const secTitle = document.createElement("div");
+        secTitle.className = "section-title";
+        secTitle.textContent =
+          "ĐIỀU DƯỠNG NGOẠI KHOA - RỐI LOẠN NƯỚC, ĐIỆN GIẢI & THĂNG BẰNG KIỀM - TOAN (45 CÂU)";
+        container.appendChild(secTitle);
+
+        questions.forEach((q, index) => {
+          const card = document.createElement("div");
+          card.className = "question-card";
+          card.id = `q-card-${q.id}`;
+
+          const title = document.createElement("div");
+          title.className = "question-title";
+          title.textContent = `Câu ${index + 1}. ${q.title.replace(/^Câu \d+\.\s*/, "")}`;
+          card.appendChild(title);
+
+          const ul = document.createElement("ul");
+          ul.className = "options-list";
+
+          q.options.forEach((optText, optIdx) => {
+            const li = document.createElement("li");
+            const label = document.createElement("label");
+            label.className = "option-item";
+            label.id = `opt-label-${q.id}-${optIdx}`;
+
+            const input = document.createElement("input");
+            input.type = "radio";
+            input.name = `q-${q.id}`;
+            input.value = optIdx;
+            input.disabled = isSubmitted;
+            if (userAnswers[q.id] === optIdx) {
+              input.checked = true;
+            }
+            input.onchange = () => {
+              userAnswers[q.id] = optIdx;
+              updateAnsweredCount();
+              renderGrid();
+            };
+
+            const span = document.createElement("span");
+            span.textContent = optText;
+
+            label.appendChild(input);
+            label.appendChild(span);
+
+            if (isSubmitted) {
+              if (optIdx === q.correct) {
+                label.classList.add("opt-correct");
+              } else if (userAnswers[q.id] === optIdx && optIdx !== q.correct) {
+                label.classList.add("opt-wrong");
+              }
+            }
+
+            li.appendChild(label);
+            ul.appendChild(li);
+          });
+
+          card.appendChild(ul);
+
+          const expBox = document.createElement("div");
+          expBox.className = "explanation-box";
+          expBox.id = `exp-box-${q.id}`;
+          expBox.style.display = isSubmitted ? "block" : "none";
+          expBox.innerHTML = `
+            <div class="correct-ans-title">Đáp án đúng: ${q.options[q.correct]}</div>
+            <div>${q.explanation}</div>
+          `;
+          card.appendChild(expBox);
+
+          container.appendChild(card);
+        });
+      }
+
+      function updateAnsweredCount() {
+        const count = Object.keys(userAnswers).length;
+        document.getElementById("answered-count").textContent = count;
+      }
+
+      function shuffleQuestions() {
+        if (isSubmitted) {
+          isSubmitted = false;
+          userAnswers = {};
+        }
+        for (let i = questions.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [questions[i], questions[j]] = [questions[j], questions[i]];
+        }
+        renderGrid();
+        renderQuestions();
+        updateAnsweredCount();
+        document.getElementById("questions-container").scrollTop = 0;
+      }
+
+      function submitExam() {
+        isSubmitted = true;
+        let correctCount = 0;
+        questions.forEach((q) => {
+          if (userAnswers[q.id] === q.correct) {
+            correctCount++;
+          }
+        });
+
+        const completedCount = Object.keys(userAnswers).length;
+        const score = ((correctCount / questions.length) * 10).toFixed(2);
+
+        document.getElementById("modal-completed").textContent = completedCount;
+        document.getElementById("modal-correct").textContent = correctCount;
+        document.getElementById("modal-score").textContent = score;
+
+        renderGrid();
+        renderQuestions();
+        document.getElementById("result-modal").style.display = "flex";
+      }
+
+      function closeModalAndShowAnswers() {
+        document.getElementById("result-modal").style.display = "none";
+      }
+
+      init();
+    </script>
+  </body>
+</html>
